@@ -10,7 +10,7 @@ export class LocalStorageService implements IStorageService {
   private uploadDir: string;
 
   constructor() {
-    this.uploadDir = path.resolve(__dirname, '../../../uploads/avatars');
+    this.uploadDir = path.resolve(process.cwd(), 'uploads/avatars');
     if (!fs.existsSync(this.uploadDir)) {
       fs.mkdirSync(this.uploadDir, { recursive: true });
     }

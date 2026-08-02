@@ -3,7 +3,6 @@
 
 CREATE DATABASE moneto_dev;
 CREATE DATABASE moneto_test;
-CREATE DATABASE moneto_prod;
 
 -- Connect to moneto_dev and enable UUID / Crypto extensions
 \c moneto_dev;

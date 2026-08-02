@@ -15,12 +15,21 @@ COPY backend/ ./
 RUN npx prisma generate
 RUN npm run build
 
-# Stage 3: Production Runner (non-root)
+# Stage 3: Production Runner
 FROM node:20-alpine AS runner
+
 WORKDIR /app
+
 ENV NODE_ENV=production
 
+# Required by Prisma on Alpine
+RUN apk add --no-cache \
+    openssl \
+    libc6-compat \
+    curl
+
 COPY backend/package*.json ./
+
 RUN npm ci --omit=dev
 
 COPY --from=builder /app/dist ./dist
@@ -28,6 +37,11 @@ COPY --from=builder /app/node_modules/.prisma ./node_modules/.prisma
 COPY --from=builder /app/node_modules/@prisma ./node_modules/@prisma
 COPY backend/prisma ./prisma
 
+# Give ownership to the node user
+RUN chown -R node:node /app
+
 USER node
+
 EXPOSE 5000
-CMD ["node", "dist/server.js"]
+
+CMD ["node","dist/server.js"]
