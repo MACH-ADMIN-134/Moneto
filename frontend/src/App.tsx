@@ -8,6 +8,7 @@ import { Layout } from './components/layout/Layout';
 import { DashboardPage } from './pages/DashboardPage';
 import { AccountsPage } from './pages/AccountsPage';
 import { TransactionsPage } from './pages/TransactionsPage';
+import { PayablesPage } from './pages/PayablesPage';
 import { BudgetsPage } from './pages/BudgetsPage';
 import { LoansPage } from './pages/LoansPage';
 import { InvestmentsPage } from './pages/InvestmentsPage';
@@ -42,6 +43,7 @@ const ProtectedLayout: React.FC = () => {
         <Route path="/" element={<DashboardPage />} />
         <Route path="/accounts" element={<AccountsPage />} />
         <Route path="/transactions" element={<TransactionsPage />} />
+        <Route path="/payables" element={<PayablesPage />} />
         <Route path="/budgets" element={<BudgetsPage />} />
         <Route path="/loans" element={<LoansPage />} />
         <Route path="/investments" element={<InvestmentsPage />} />
