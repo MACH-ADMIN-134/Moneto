@@ -84,9 +84,8 @@ async function main() {
         accountNumber: '****4821',
       },
     });
-
-    const savingsAcc = await prisma.account.create({
-      data: {
+    await prisma.account.create({
+        data: {
         userId: demoUser.id,
         name: 'High Yield Savings',
         type: 'savings',
