@@ -18,7 +18,7 @@ router.get('/', authenticate, async (req, res, next) => {
         data: {
           userId,
           theme: 'system',
-          defaultCurrency: 'USD',
+          defaultCurrency: 'INR',
           emailNotifications: true,
           pushNotifications: true,
           twoFactorEnabled: false,
@@ -50,7 +50,7 @@ router.put('/', authenticate, async (req, res, next) => {
       create: {
         userId,
         theme: theme || 'system',
-        defaultCurrency: defaultCurrency || 'USD',
+        defaultCurrency: defaultCurrency || 'INR',
         emailNotifications: emailNotifications !== undefined ? emailNotifications : true,
         pushNotifications: pushNotifications !== undefined ? pushNotifications : true,
         twoFactorEnabled: twoFactorEnabled !== undefined ? twoFactorEnabled : false,

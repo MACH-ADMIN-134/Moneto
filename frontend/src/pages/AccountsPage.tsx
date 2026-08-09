@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { formatCurrency } from '../lib/formatters';
 import { apiRequest } from '../api/client';
 import { Card } from '../components/ui/Card';
 import { Button } from '../components/ui/Button';
@@ -45,9 +46,9 @@ export const AccountsPage: React.FC = () => {
         // Fallback demo data if backend is offline or starting
         return {
           accounts: [
-            { id: '1', name: 'Primary Checking', type: 'checking', balance: 8450.00, currency: 'USD', institution: 'Chase Bank', accountNumber: '****4821' },
-            { id: '2', name: 'High Yield Savings', type: 'savings', balance: 14200.50, currency: 'USD', institution: 'Marcus by Goldman', accountNumber: '****9104' },
-            { id: '3', name: 'Sapphire Credit Card', type: 'credit_card', balance: -1250.00, currency: 'USD', institution: 'Chase Bank', accountNumber: '****3390' },
+            { id: '1', name: 'Primary Checking', type: 'checking', balance: 8450.00, currency: 'INR', institution: 'HDFC Bank', accountNumber: '****4821' },
+            { id: '2', name: 'High Yield Savings', type: 'savings', balance: 14200.50, currency: 'INR', institution: 'ICICI Bank', accountNumber: '****9104' },
+            { id: '3', name: 'Sapphire Credit Card', type: 'credit_card', balance: -1250.00, currency: 'INR', institution: 'Axis Bank', accountNumber: '****3390' },
           ],
           netBalance: 21400.50,
         };
@@ -189,7 +190,7 @@ export const AccountsPage: React.FC = () => {
         <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
           <div className="space-y-1">
             <span className="text-xs uppercase font-bold tracking-widest text-emerald-400">Aggregated Liquidity</span>
-            <div className="text-3xl md:text-4xl font-extrabold">${netBalance.toLocaleString('en-US', { minimumFractionDigits: 2 })}</div>
+            <div className="text-3xl md:text-4xl font-extrabold">{formatCurrency(netBalance)}</div>
           </div>
           <Badge variant="success" className="bg-emerald-500/20 text-emerald-300 border-emerald-500/30 text-xs py-1.5 px-3">
             {accounts.length} Connected Accounts
@@ -246,7 +247,7 @@ export const AccountsPage: React.FC = () => {
                 <div className="pt-2 flex items-baseline justify-between">
                   <span className="text-xs text-slate-400 uppercase font-semibold">{acc.type.replace('_', ' ')}</span>
                   <div className={`text-xl font-extrabold ${isNegative ? 'text-rose-500' : 'text-slate-900 dark:text-slate-100'}`}>
-                    ${Math.abs(acc.balance).toLocaleString('en-US', { minimumFractionDigits: 2 })}
+                    {isNegative ? '-' : ''}{formatCurrency(Math.abs(acc.balance), acc.currency)}
                   </div>
                 </div>
 
@@ -303,7 +304,7 @@ export const AccountsPage: React.FC = () => {
               </div>
 
               <div>
-                <label className="text-xs font-semibold text-slate-600 dark:text-slate-400 block mb-1">Balance ($)</label>
+                <label className="text-xs font-semibold text-slate-600 dark:text-slate-400 block mb-1">Balance (₹)</label>
                 <input
                   type="number"
                   step="0.01"

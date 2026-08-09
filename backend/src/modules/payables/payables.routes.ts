@@ -75,7 +75,7 @@ router.post('/', authenticate, async (req, res, next) => {
         title: title.trim(),
         billerName: billerName ? String(billerName).trim() : title.trim(),
         amount: numAmount,
-        currency: currency || 'USD',
+        currency: currency || 'INR',
         dueDate: new Date(dueDate),
         frequency: frequency || 'monthly',
         status: 'pending',

@@ -21,7 +21,7 @@ export const SettingsPage: React.FC = () => {
 
   const [settings, setSettings] = useState<UserSettingsData>({
     theme: 'system',
-    defaultCurrency: 'USD',
+    defaultCurrency: 'INR',
     emailNotifications: true,
     pushNotifications: true,
     twoFactorEnabled: false,
@@ -113,6 +113,7 @@ export const SettingsPage: React.FC = () => {
                 onChange={(e) => setSettings({ ...settings, defaultCurrency: e.target.value })}
                 className="w-full px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 text-sm focus:outline-none focus:border-emerald-500"
               >
+                <option value="INR">INR (₹)</option>
                 <option value="USD">USD ($)</option>
                 <option value="EUR">EUR (€)</option>
                 <option value="GBP">GBP (£)</option>

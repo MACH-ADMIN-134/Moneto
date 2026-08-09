@@ -28,7 +28,7 @@ export class AuthService {
         settings: {
           create: {
             theme: 'system',
-            defaultCurrency: 'USD',
+            defaultCurrency: 'INR',
           },
         },
       },

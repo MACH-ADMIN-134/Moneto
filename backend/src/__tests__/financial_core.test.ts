@@ -94,7 +94,7 @@ describe('Financial Core API Suite', () => {
           name: 'Checking Account',
           type: 'checking',
           balance: 1000,
-          currency: 'USD',
+          currency: 'INR',
           institution: 'Chase Bank',
         });
 

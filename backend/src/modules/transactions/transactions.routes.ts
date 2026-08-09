@@ -81,7 +81,7 @@ router.get('/:id', authenticate, async (req, res, next) => {
 router.post('/', authenticate, async (req, res, next) => {
   try {
     const userId = (req as any).user.id;
-    const { amount, currency = 'USD', type, categoryId, accountId, description, transactionDate } = req.body;
+    const { amount, currency = 'INR', type, categoryId, accountId, description, transactionDate } = req.body;
 
     const numAmount = Number(amount);
     if (isNaN(numAmount) || numAmount <= 0) {

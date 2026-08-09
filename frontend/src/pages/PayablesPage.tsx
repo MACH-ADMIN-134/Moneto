@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { formatCurrency } from '../lib/formatters';
 import {
   CreditCard,
   Plus,
@@ -222,7 +223,7 @@ export const PayablesPage: React.FC = () => {
             <DollarSign size={16} className="text-amber-500" />
           </div>
           <p className="text-2xl font-black text-slate-900 dark:text-slate-100">
-            ${pendingTotal.toLocaleString('en-US', { minimumFractionDigits: 2 })}
+            {formatCurrency(pendingTotal)}
           </p>
           <p className="text-[10px] text-slate-400 mt-1">{pendingCount} bill(s) awaiting payment</p>
         </div>
@@ -336,7 +337,7 @@ export const PayablesPage: React.FC = () => {
                   <div className="text-right">
                     <p className="text-slate-400 text-[10px] uppercase font-bold">Amount Due</p>
                     <p className="text-lg font-black text-slate-900 dark:text-slate-100">
-                      ${Number(payable.amount).toFixed(2)}
+                      {formatCurrency(payable.amount, payable.currency)}
                     </p>
                   </div>
                 </div>
@@ -414,7 +415,7 @@ export const PayablesPage: React.FC = () => {
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">Amount ($) *</label>
+                  <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">Amount (₹) *</label>
                   <input
                     type="number"
                     step="0.01"
@@ -485,7 +486,7 @@ export const PayablesPage: React.FC = () => {
 
             <div className="bg-slate-50 dark:bg-slate-800/60 p-3 rounded-xl space-y-1">
               <p className="text-xs font-bold text-slate-900 dark:text-slate-100">{selectedPayable.title}</p>
-              <p className="text-[11px] text-slate-500">Amount Due: <span className="font-bold text-emerald-500">${Number(selectedPayable.amount).toFixed(2)}</span></p>
+              <p className="text-[11px] text-slate-500">Amount Due: <span className="font-bold text-emerald-500">{formatCurrency(selectedPayable.amount, selectedPayable.currency)}</span></p>
             </div>
 
             <div className="space-y-3 text-xs">
@@ -501,7 +502,7 @@ export const PayablesPage: React.FC = () => {
                   <option value="">Do not deduct from account balance</option>
                   {accountsData?.map((acc) => (
                     <option key={acc.id} value={acc.id}>
-                      {acc.name} (${Number(acc.balance).toFixed(2)})
+                      {acc.name} ({formatCurrency(acc.balance, acc.currency)})
                     </option>
                   ))}
                 </select>

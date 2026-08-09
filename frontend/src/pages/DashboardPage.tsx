@@ -1,5 +1,6 @@
 import React from 'react';
 import { useQuery } from '@tanstack/react-query';
+import { formatCurrency } from '../lib/formatters';
 import { apiRequest } from '../api/client';
 import { Card } from '../components/ui/Card';
 import { Badge } from '../components/ui/Badge';
@@ -148,7 +149,7 @@ export const DashboardPage: React.FC = () => {
             </div>
           </div>
           <div className="text-2xl font-bold text-slate-900 dark:text-slate-100">
-            ${netWorth.toLocaleString('en-US', { minimumFractionDigits: 2 })}
+            {formatCurrency(netWorth)}
           </div>
           <div className="flex items-center gap-1 text-xs font-semibold text-emerald-600">
             <ArrowUpRight size={14} /> +8.4% month-to-date
@@ -164,7 +165,7 @@ export const DashboardPage: React.FC = () => {
             </div>
           </div>
           <div className="text-2xl font-bold text-slate-900 dark:text-slate-100">
-            ${income.toLocaleString('en-US', { minimumFractionDigits: 2 })}
+            {formatCurrency(income)}
           </div>
           <Badge variant="success">Income Verified</Badge>
         </Card>
@@ -178,10 +179,10 @@ export const DashboardPage: React.FC = () => {
             </div>
           </div>
           <div className="text-2xl font-bold text-slate-900 dark:text-slate-100">
-            ${expenses.toLocaleString('en-US', { minimumFractionDigits: 2 })}
+            {formatCurrency(expenses)}
           </div>
           <div className="text-xs text-slate-500 font-medium">
-            Net Surplus: ${cashFlow.toLocaleString('en-US', { minimumFractionDigits: 2 })}
+            Net Surplus: {formatCurrency(cashFlow)}
           </div>
         </Card>
 
@@ -194,7 +195,7 @@ export const DashboardPage: React.FC = () => {
             </div>
           </div>
           <div className="text-2xl font-bold text-slate-900 dark:text-slate-100">
-            ${data?.payablesSummary?.totalPendingAmount.toFixed(2) ?? '0.00'}
+            {formatCurrency(data?.payablesSummary?.totalPendingAmount ?? 0)}
           </div>
           <Badge variant="warning">
             {data?.payablesSummary?.pendingCount ?? 0} Bills Pending
@@ -250,7 +251,7 @@ export const DashboardPage: React.FC = () => {
                         tx.type === 'income' ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-900 dark:text-slate-100'
                       }`}
                     >
-                      {tx.type === 'income' ? '+' : '-'}${Number(tx.amount).toFixed(2)}
+                      {tx.type === 'income' ? '+' : '-'}{formatCurrency(tx.amount)}
                     </div>
                     <span className="text-[10px] text-slate-400">
                       {new Date(tx.transactionDate).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
@@ -283,7 +284,7 @@ export const DashboardPage: React.FC = () => {
                     <span className="text-slate-400 capitalize">{acc.type.replace('_', ' ')}</span>
                   </div>
                   <span className={`font-bold ${acc.balance < 0 ? 'text-rose-500' : 'text-slate-900 dark:text-slate-100'}`}>
-                    ${Math.abs(acc.balance).toFixed(2)}
+                    {acc.balance < 0 ? '-' : ''}{formatCurrency(Math.abs(acc.balance))}
                   </span>
                 </div>
               ))}
@@ -305,14 +306,14 @@ export const DashboardPage: React.FC = () => {
               <div className="p-3 rounded-xl bg-indigo-50/50 dark:bg-indigo-950/30 border border-indigo-100 dark:border-indigo-900/40">
                 <span className="text-[10px] uppercase font-bold text-indigo-500 block">Lent Out</span>
                 <span className="text-base font-extrabold text-slate-900 dark:text-slate-100">
-                  ${data?.lendingSummary.totalLent.toFixed(2) ?? '0.00'}
+                  {formatCurrency(data?.lendingSummary.totalLent ?? 0)}
                 </span>
               </div>
 
               <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-100 dark:border-slate-800">
                 <span className="text-[10px] uppercase font-bold text-slate-400 block">Borrowed</span>
                 <span className="text-base font-extrabold text-slate-900 dark:text-slate-100">
-                  ${data?.lendingSummary.totalBorrowed.toFixed(2) ?? '0.00'}
+                  {formatCurrency(data?.lendingSummary.totalBorrowed ?? 0)}
                 </span>
               </div>
             </div>
@@ -339,7 +340,7 @@ export const DashboardPage: React.FC = () => {
                     </span>
                   </div>
                   <span className="font-bold text-slate-900 dark:text-slate-100">
-                    ${Number(p.amount).toFixed(2)}
+                    {formatCurrency(p.amount)}
                   </span>
                 </div>
               ))}

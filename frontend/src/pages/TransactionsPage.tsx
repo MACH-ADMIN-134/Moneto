@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { formatCurrency } from '../lib/formatters';
 import { apiRequest } from '../api/client';
 import { Card } from '../components/ui/Card';
 import { Button } from '../components/ui/Button';
@@ -408,7 +409,7 @@ export const TransactionsPage: React.FC = () => {
                       </td>
 
                       <td className={`px-6 py-4 text-right font-extrabold ${isIncome ? 'text-emerald-600 dark:text-emerald-400' : isExpense ? 'text-slate-900 dark:text-slate-100' : 'text-sky-500'}`}>
-                        {isIncome ? '+' : isExpense ? '-' : ''}${Number(tx.amount).toFixed(2)}
+                        {isIncome ? '+' : isExpense ? '-' : ''}{formatCurrency(tx.amount, tx.currency)}
                       </td>
 
                       <td className="px-6 py-4 text-center">
@@ -490,7 +491,7 @@ export const TransactionsPage: React.FC = () => {
                 </div>
 
                 <div>
-                  <label className="text-xs font-semibold text-slate-600 dark:text-slate-400 block mb-1">Amount ($)</label>
+                  <label className="text-xs font-semibold text-slate-600 dark:text-slate-400 block mb-1">Amount (₹)</label>
                   <input
                     type="number"
                     step="0.01"

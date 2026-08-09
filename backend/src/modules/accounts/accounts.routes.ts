@@ -64,7 +64,7 @@ router.post('/', authenticate, async (req, res, next) => {
         name: name.trim(),
         type: type || 'checking',
         balance: numBalance,
-        currency: currency || 'USD',
+        currency: currency || 'INR',
         institution,
         accountNumber,
       },
