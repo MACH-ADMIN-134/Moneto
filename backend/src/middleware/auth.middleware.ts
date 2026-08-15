@@ -12,18 +12,6 @@ export interface AuthenticatedRequest extends Request {
 }
 
 export function authenticate(req: AuthenticatedRequest, _res: Response, next: NextFunction): void {
-
-  // TEMPORARY MVP AUTH BYPASS
-  if (env.NODE_ENV === 'production') {
-    req.user = {
-      id: 'c6f47e89-a4c2-445c-a573-31d7ce7a2538',
-      email: 'test@example.com',
-      role: 'user'
-    };
-
-    return next();
-  }
-
   const authHeader = req.headers.authorization;
 
   if (!authHeader || !authHeader.startsWith('Bearer ')) {

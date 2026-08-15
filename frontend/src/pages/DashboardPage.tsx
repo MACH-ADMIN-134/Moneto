@@ -22,332 +22,730 @@ import {
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 
+/**
+ * Backend Decimal values may arrive as strings.
+ * Accept both strings and numbers on the frontend.
+ */
+type NumericValue = number | string;
+
 interface DashboardData {
   kpi: {
-    totalNetWorth: number;
-    monthlyIncome: number;
-    monthlyExpenses: number;
-    netCashFlow: number;
+    totalNetWorth: NumericValue;
+    monthlyIncome: NumericValue;
+    monthlyExpenses: NumericValue;
+    netCashFlow: NumericValue;
     pendingPayablesCount: number;
     activeLoansCount: number;
   };
+
   accountSummary: {
     count: number;
-    totalBalance: number;
-    topAccounts: Array<{ id: string; name: string; type: string; balance: number; institution?: string }>;
+    totalBalance: NumericValue;
+    topAccounts: Array<{
+      id: string;
+      name: string;
+      type: string;
+      balance: NumericValue;
+      institution?: string;
+      currency?: string;
+    }>;
   };
+
   lendingSummary: {
     activeCount: number;
-    totalLent: number;
-    totalBorrowed: number;
+    totalLent: NumericValue;
+    totalBorrowed: NumericValue;
   };
+
   payablesSummary: {
     pendingCount: number;
-    totalPendingAmount: number;
-    upcoming: Array<{ id: string; title: string; amount: number; dueDate: string }>;
+    totalPendingAmount: NumericValue;
+    upcoming: Array<{
+      id: string;
+      title: string;
+      amount: NumericValue;
+      dueDate: string;
+      currency?: string;
+    }>;
   };
+
   investmentsCount: number;
+
   recentTransactions: Array<{
     id: string;
-    amount: number;
+    amount: NumericValue;
     type: string;
     description: string;
     transactionDate: string;
-    category?: { name: string; color: string; icon: string };
+    currency?: string;
+    category?: {
+      name: string;
+      color: string;
+      icon: string;
+    };
   }>;
 }
 
+/**
+ * Convert backend numeric values safely.
+ */
+const toNumber = (
+  value: NumericValue | null | undefined
+): number => {
+  if (value === null || value === undefined) {
+    return 0;
+  }
+
+  const parsed = Number(value);
+
+  return Number.isFinite(parsed) ? parsed : 0;
+};
+
 export const DashboardPage: React.FC = () => {
-  // Connect Dashboard to Backend with React Query
-  const { data, isLoading, isError, refetch } = useQuery<DashboardData>({
+  const {
+    data,
+    isLoading,
+    isError,
+    error,
+    refetch,
+    isFetching,
+  } = useQuery<DashboardData>({
     queryKey: ['dashboard'],
+
     queryFn: async () => {
-      try {
-        return await apiRequest<DashboardData>('/dashboard');
-      } catch (_err) {
-        // Fallback demo data if backend is offline or starting up
-        return {
-          kpi: {
-            totalNetWorth: 22650.50,
-            monthlyIncome: 5200.00,
-            monthlyExpenses: 2078.30,
-            netCashFlow: 3121.70,
-            pendingPayablesCount: 2,
-            activeLoansCount: 1,
-          },
-          accountSummary: {
-            count: 3,
-            totalBalance: 21400.50,
-            topAccounts: [
-              { id: '1', name: 'Primary Checking', type: 'checking', balance: 8450.00, institution: 'Chase Bank' },
-              { id: '2', name: 'High Yield Savings', type: 'savings', balance: 14200.50, institution: 'Marcus by Goldman' },
-              { id: '3', name: 'Sapphire Credit Card', type: 'credit_card', balance: -1250.00, institution: 'Chase Bank' },
-            ],
-          },
-          lendingSummary: {
-            activeCount: 1,
-            totalLent: 750.00,
-            totalBorrowed: 0,
-          },
-          payablesSummary: {
-            pendingCount: 2,
-            totalPendingAmount: 190.39,
-            upcoming: [
-              { id: 'p1', title: 'Electric & Gas Utility', amount: 110.40, dueDate: new Date(Date.now() + 604800000).toISOString() },
-              { id: 'p2', title: 'Fiber Internet Subscription', amount: 79.99, dueDate: new Date(Date.now() + 1209600000).toISOString() },
-            ],
-          },
-          investmentsCount: 3,
-          recentTransactions: [
-            { id: '1', description: 'Bi-weekly Tech Salary Deposit', amount: 5200.00, type: 'income', transactionDate: new Date().toISOString(), category: { name: 'Salary & Income', color: '#10B981', icon: 'briefcase' } },
-            { id: '2', description: 'Luxury Apartment Monthly Rent', amount: 1850.00, type: 'expense', transactionDate: new Date(Date.now() - 86400000).toISOString(), category: { name: 'Housing & Rent', color: '#EF4444', icon: 'home' } },
-            { id: '3', description: 'Whole Foods Market', amount: 142.80, type: 'expense', transactionDate: new Date(Date.now() - 172800000).toISOString(), category: { name: 'Groceries & Dining', color: '#8B5CF6', icon: 'shopping-cart' } },
-            { id: '4', description: 'High Speed Fiber Internet', amount: 85.50, type: 'expense', transactionDate: new Date(Date.now() - 259200000).toISOString(), category: { name: 'Utilities & Bills', color: '#F59E0B', icon: 'zap' } },
-          ],
-        };
-      }
+      return await apiRequest<DashboardData>('/dashboard');
     },
+
+    // Keep dashboard reasonably fresh.
+    staleTime: 30 * 1000,
+    refetchOnWindowFocus: true,
   });
 
-  const netWorth = data?.kpi.totalNetWorth ?? 0;
-  const income = data?.kpi.monthlyIncome ?? 0;
-  const expenses = data?.kpi.monthlyExpenses ?? 0;
-  const cashFlow = data?.kpi.netCashFlow ?? (income - expenses);
+  /*
+   * Normalize backend values before using them.
+   */
+  const netWorth = toNumber(data?.kpi.totalNetWorth);
+  const income = toNumber(data?.kpi.monthlyIncome);
+  const expenses = toNumber(data?.kpi.monthlyExpenses);
+  const cashFlow = toNumber(data?.kpi.netCashFlow);
+
+  /*
+   * Initial loading state.
+   */
+  if (isLoading) {
+    return (
+      <div className="min-h-[60vh] flex items-center justify-center">
+        <div className="text-center space-y-3">
+          <RefreshCw
+            size={28}
+            className="animate-spin mx-auto text-emerald-500"
+          />
+
+          <p className="text-sm font-medium text-slate-500 dark:text-slate-400">
+            Loading your financial dashboard...
+          </p>
+        </div>
+      </div>
+    );
+  }
+
+  /*
+   * Real API error state.
+   *
+   * IMPORTANT:
+   * We intentionally do NOT use demo/fallback data here.
+   * If the backend fails, we want to know about it.
+   */
+  if (isError || !data) {
+    return (
+      <div className="min-h-[60vh] flex items-center justify-center">
+        <Card className="max-w-md w-full text-center space-y-4">
+          <div className="mx-auto w-12 h-12 rounded-full bg-rose-100 dark:bg-rose-950/40 flex items-center justify-center">
+            <Shield
+              size={24}
+              className="text-rose-500"
+            />
+          </div>
+
+          <div>
+            <h2 className="text-lg font-bold text-slate-900 dark:text-slate-100">
+              Unable to load dashboard
+            </h2>
+
+            <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">
+              Moneto could not retrieve your financial data from the server.
+            </p>
+          </div>
+
+          {error instanceof Error && (
+            <p className="text-xs text-rose-500 bg-rose-50 dark:bg-rose-950/30 rounded-lg p-3 break-words">
+              {error.message}
+            </p>
+          )}
+
+          <Button
+            variant="outline"
+            onClick={() => refetch()}
+          >
+            <RefreshCw size={16} className="mr-2" />
+            Retry
+          </Button>
+        </Card>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-6 animate-fade-in">
-      {/* Welcome & System Banner */}
+
+      {/* ============================================================
+          Welcome Banner
+      ============================================================ */}
       <div className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-emerald-600 via-teal-700 to-slate-900 p-6 md:p-8 text-white shadow-xl">
         <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-4">
+
           <div className="space-y-2">
+
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 backdrop-blur-md text-xs font-semibold">
-              <Shield size={14} className="text-emerald-300" /> Moneto Executive Financial Engine
+              <Shield
+                size={14}
+                className="text-emerald-300"
+              />
+
+              Moneto Executive Financial Engine
             </div>
-            <h1 className="text-2xl md:text-3xl font-extrabold tracking-tight">Executive Dashboard</h1>
+
+            <h1 className="text-2xl md:text-3xl font-extrabold tracking-tight">
+              Executive Dashboard
+            </h1>
+
             <p className="text-emerald-100 text-sm max-w-xl">
-              Live balances, multi-account ledger, lending trackers, and automated cash flow intelligence.
+              Live balances, multi-account ledger, lending trackers, and
+              automated cash flow intelligence.
             </p>
+
           </div>
+
           <div className="flex gap-3">
+
             <Link to="/transactions">
-              <Button variant="secondary" className="bg-white/20 hover:bg-white/30 text-white border-0">
-                <PlusCircle size={16} className="mr-2" /> Log Transaction
+              <Button
+                variant="secondary"
+                className="bg-white/20 hover:bg-white/30 text-white border-0"
+              >
+                <PlusCircle size={16} className="mr-2" />
+                Log Transaction
               </Button>
             </Link>
+
           </div>
         </div>
       </div>
 
-      {/* Primary KPI Cards Grid: Live Balances, Income, Expenses */}
+      {/* ============================================================
+          Dashboard Refresh Indicator
+      ============================================================ */}
+      {isFetching && (
+        <div className="flex items-center justify-end gap-2 text-xs text-slate-400">
+          <RefreshCw
+            size={12}
+            className="animate-spin"
+          />
+          Updating dashboard...
+        </div>
+      )}
+
+      {/* ============================================================
+          KPI Cards
+      ============================================================ */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        {/* Live Net Worth Balance */}
+
+        {/* Net Worth */}
         <Card className="space-y-2 border-emerald-500/20">
+
           <div className="flex items-center justify-between text-slate-500">
-            <span className="text-xs font-semibold uppercase tracking-wider">Live Net Worth</span>
+            <span className="text-xs font-semibold uppercase tracking-wider">
+              Live Net Worth
+            </span>
+
             <div className="p-2 bg-emerald-50 dark:bg-emerald-950/50 rounded-xl text-emerald-600 dark:text-emerald-400">
               <Wallet size={18} />
             </div>
           </div>
+
           <div className="text-2xl font-bold text-slate-900 dark:text-slate-100">
             {formatCurrency(netWorth)}
           </div>
+
           <div className="flex items-center gap-1 text-xs font-semibold text-emerald-600">
-            <ArrowUpRight size={14} /> +8.4% month-to-date
+            <ArrowUpRight size={14} />
+            Live calculation
           </div>
+
         </Card>
 
-        {/* Live Monthly Income */}
+        {/* Monthly Income */}
         <Card className="space-y-2 border-teal-500/20">
+
           <div className="flex items-center justify-between text-slate-500">
-            <span className="text-xs font-semibold uppercase tracking-wider">Monthly Income</span>
+            <span className="text-xs font-semibold uppercase tracking-wider">
+              Monthly Income
+            </span>
+
             <div className="p-2 bg-teal-50 dark:bg-teal-950/50 rounded-xl text-teal-600 dark:text-teal-400">
               <TrendingUp size={18} />
             </div>
           </div>
+
           <div className="text-2xl font-bold text-slate-900 dark:text-slate-100">
             {formatCurrency(income)}
           </div>
-          <Badge variant="success">Income Verified</Badge>
+
+          <Badge variant="success">
+            Income Verified
+          </Badge>
+
         </Card>
 
-        {/* Live Monthly Expenses */}
+        {/* Monthly Expenses */}
         <Card className="space-y-2 border-rose-500/20">
+
           <div className="flex items-center justify-between text-slate-500">
-            <span className="text-xs font-semibold uppercase tracking-wider">Monthly Expenses</span>
+            <span className="text-xs font-semibold uppercase tracking-wider">
+              Monthly Expenses
+            </span>
+
             <div className="p-2 bg-rose-50 dark:bg-rose-950/50 rounded-xl text-rose-600 dark:text-rose-400">
               <ArrowDownRight size={18} />
             </div>
           </div>
+
           <div className="text-2xl font-bold text-slate-900 dark:text-slate-100">
             {formatCurrency(expenses)}
           </div>
+
           <div className="text-xs text-slate-500 font-medium">
-            Net Surplus: {formatCurrency(cashFlow)}
+            Net Surplus:{' '}
+            <span
+              className={
+                cashFlow >= 0
+                  ? 'text-emerald-600'
+                  : 'text-rose-500'
+              }
+            >
+              {formatCurrency(cashFlow)}
+            </span>
           </div>
+
         </Card>
 
-        {/* Pending Payables KPI */}
+        {/* Pending Payables */}
         <Card className="space-y-2 border-amber-500/20">
+
           <div className="flex items-center justify-between text-slate-500">
-            <span className="text-xs font-semibold uppercase tracking-wider">Pending Payables</span>
+            <span className="text-xs font-semibold uppercase tracking-wider">
+              Pending Payables
+            </span>
+
             <div className="p-2 bg-amber-50 dark:bg-amber-950/50 rounded-xl text-amber-600 dark:text-amber-400">
               <CreditCard size={18} />
             </div>
           </div>
+
           <div className="text-2xl font-bold text-slate-900 dark:text-slate-100">
-            {formatCurrency(data?.payablesSummary?.totalPendingAmount ?? 0)}
+            {formatCurrency(
+              toNumber(
+                data.payablesSummary.totalPendingAmount
+              )
+            )}
           </div>
+
           <Badge variant="warning">
-            {data?.payablesSummary?.pendingCount ?? 0} Bills Pending
+            {data.payablesSummary.pendingCount} Bills Pending
           </Badge>
+
         </Card>
+
       </div>
 
-      {/* Main Content Grid: Recent Transactions, Account Summary, Lending & Payables */}
+      {/* ============================================================
+          Main Content
+
+          IMPORTANT:
+          Upcoming Payables is intentionally NOT inside the right
+          sidebar. The sidebar contains only Account Summary and
+          Peer Lending Summary.
+      ============================================================ */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* Recent Transactions List */}
+
+        {/* ==========================================================
+            Recent Transactions
+        ========================================================== */}
         <Card className="lg:col-span-2 space-y-4">
+
           <div className="flex items-center justify-between">
+
             <h3 className="text-lg font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
-              <Activity size={20} className="text-emerald-500" /> Recent Transactions
+              <Activity
+                size={20}
+                className="text-emerald-500"
+              />
+
+              Recent Transactions
             </h3>
-            <Link to="/transactions" className="text-xs font-bold text-emerald-600 dark:text-emerald-400 hover:underline">
+
+            <Link
+              to="/transactions"
+              className="text-xs font-bold text-emerald-600 dark:text-emerald-400 hover:underline"
+            >
               View Ledger →
             </Link>
+
           </div>
 
-          {isLoading ? (
-            <div className="py-12 text-center text-slate-400 space-y-2">
-              <RefreshCw size={20} className="animate-spin mx-auto text-emerald-500" />
-              <p className="text-xs font-medium">Fetching recent transactions...</p>
+          {data.recentTransactions.length === 0 ? (
+
+            <div className="py-10 text-center text-slate-400">
+
+              <Activity
+                size={24}
+                className="mx-auto mb-2 opacity-50"
+              />
+
+              <p className="text-sm">
+                No transactions yet.
+              </p>
+
+              <Link
+                to="/transactions"
+                className="inline-block mt-2 text-xs font-semibold text-emerald-500 hover:underline"
+              >
+                Add your first transaction
+              </Link>
+
             </div>
-          ) : isError ? (
-            <div className="py-8 text-center text-rose-500 text-xs">
-              <p>Failed to load recent activity.</p>
-              <Button variant="outline" size="sm" className="mt-2" onClick={() => refetch()}>
-                Retry
-              </Button>
-            </div>
+
           ) : (
+
             <div className="divide-y divide-slate-100 dark:divide-slate-800">
-              {(data?.recentTransactions || []).map((tx) => (
-                <div key={tx.id} className="py-3 flex items-center justify-between">
-                  <div className="flex items-center gap-3">
-                    <div
-                      className={`p-2.5 rounded-xl text-white font-bold text-xs ${
-                        tx.type === 'income' ? 'bg-emerald-500' : tx.type === 'expense' ? 'bg-rose-500' : 'bg-slate-600'
-                      }`}
-                    >
-                      {tx.type === 'income' ? '+' : tx.type === 'expense' ? '-' : '⇄'}
+
+              {data.recentTransactions.map((tx) => {
+
+                const amount = toNumber(tx.amount);
+                const isIncome = tx.type === 'income';
+                const isExpense = tx.type === 'expense';
+
+                return (
+                  <div
+                    key={tx.id}
+                    className="py-3 flex items-center justify-between"
+                  >
+
+                    <div className="flex items-center gap-3">
+
+                      <div
+                        className={`p-2.5 rounded-xl text-white font-bold text-xs ${
+                          isIncome
+                            ? 'bg-emerald-500'
+                            : isExpense
+                              ? 'bg-rose-500'
+                              : 'bg-slate-600'
+                        }`}
+                      >
+                        {isIncome
+                          ? '+'
+                          : isExpense
+                            ? '-'
+                            : '⇄'}
+                      </div>
+
+                      <div>
+
+                        <p className="text-sm font-semibold text-slate-900 dark:text-slate-100">
+                          {tx.description}
+                        </p>
+
+                        <p className="text-xs text-slate-400">
+                          {tx.category?.name || 'General'}
+                        </p>
+
+                      </div>
+
                     </div>
-                    <div>
-                      <p className="text-sm font-semibold text-slate-900 dark:text-slate-100">{tx.description}</p>
-                      <p className="text-xs text-slate-400">{tx.category?.name || 'General'}</p>
+
+                    <div className="text-right">
+
+                      <div
+                        className={`text-sm font-bold ${
+                          isIncome
+                            ? 'text-emerald-600 dark:text-emerald-400'
+                            : isExpense
+                              ? 'text-rose-600 dark:text-rose-400'
+                              : 'text-slate-900 dark:text-slate-100'
+                        }`}
+                      >
+                        {isIncome ? '+' : isExpense ? '-' : ''}
+                        {formatCurrency(amount)}
+                      </div>
+
+                      <span className="text-[10px] text-slate-400">
+                        {new Date(
+                          tx.transactionDate
+                        ).toLocaleDateString(
+                          'en-US',
+                          {
+                            month: 'short',
+                            day: 'numeric',
+                          }
+                        )}
+                      </span>
+
                     </div>
+
                   </div>
-                  <div className="text-right">
-                    <div
-                      className={`text-sm font-bold ${
-                        tx.type === 'income' ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-900 dark:text-slate-100'
-                      }`}
-                    >
-                      {tx.type === 'income' ? '+' : '-'}{formatCurrency(tx.amount)}
-                    </div>
-                    <span className="text-[10px] text-slate-400">
-                      {new Date(tx.transactionDate).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
-                    </span>
-                  </div>
-                </div>
-              ))}
+                );
+              })}
+
             </div>
           )}
+
         </Card>
 
-        {/* Summaries Column: Accounts, Lending, Payables */}
+        {/* ==========================================================
+            Right Column
+            Account Summary + Peer Lending only
+        ========================================================== */}
         <div className="space-y-6">
-          {/* Account Summary */}
+
+          {/* ========================================================
+              Account Summary
+          ======================================================== */}
           <Card className="space-y-3">
+
             <div className="flex items-center justify-between">
+
               <h4 className="text-sm font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
-                <Landmark size={18} className="text-emerald-500" /> Account Summary
+                <Landmark
+                  size={18}
+                  className="text-emerald-500"
+                />
+
+                Account Summary
               </h4>
-              <Link to="/accounts" className="text-xs font-semibold text-emerald-600 dark:text-emerald-400 hover:underline">
-                Manage ({data?.accountSummary.count ?? 0})
+
+              <Link
+                to="/accounts"
+                className="text-xs font-semibold text-emerald-600 dark:text-emerald-400 hover:underline"
+              >
+                Manage ({data.accountSummary.count})
               </Link>
+
             </div>
 
             <div className="space-y-2 pt-1">
-              {(data?.accountSummary.topAccounts || []).map((acc) => (
-                <div key={acc.id} className="p-3 rounded-xl bg-slate-50 dark:bg-slate-900/60 border border-slate-100 dark:border-slate-800 flex items-center justify-between text-xs">
-                  <div>
-                    <span className="font-bold text-slate-900 dark:text-slate-100 block">{acc.name}</span>
-                    <span className="text-slate-400 capitalize">{acc.type.replace('_', ' ')}</span>
-                  </div>
-                  <span className={`font-bold ${acc.balance < 0 ? 'text-rose-500' : 'text-slate-900 dark:text-slate-100'}`}>
-                    {acc.balance < 0 ? '-' : ''}{formatCurrency(Math.abs(acc.balance))}
-                  </span>
-                </div>
-              ))}
+
+              {data.accountSummary.topAccounts.length === 0 ? (
+
+                <p className="text-xs text-slate-400 text-center py-4">
+                  No accounts added yet.
+                </p>
+
+              ) : (
+
+                data.accountSummary.topAccounts.map((acc) => {
+
+                  const balance = toNumber(acc.balance);
+
+                  return (
+                    <div
+                      key={acc.id}
+                      className="p-3 rounded-xl bg-slate-50 dark:bg-slate-900/60 border border-slate-100 dark:border-slate-800 flex items-center justify-between text-xs"
+                    >
+
+                      <div>
+
+                        <span className="font-bold text-slate-900 dark:text-slate-100 block">
+                          {acc.name}
+                        </span>
+
+                        <span className="text-slate-400 capitalize">
+                          {acc.type.replace('_', ' ')}
+                        </span>
+
+                      </div>
+
+                      <span
+                        className={`font-bold ${
+                          balance < 0
+                            ? 'text-rose-500'
+                            : 'text-slate-900 dark:text-slate-100'
+                        }`}
+                      >
+                        {balance < 0 ? '-' : ''}
+                        {formatCurrency(Math.abs(balance))}
+                      </span>
+
+                    </div>
+                  );
+                })
+
+              )}
+
             </div>
+
           </Card>
 
-          {/* Peer Lending Summary */}
+          {/* ========================================================
+              Peer Lending
+          ======================================================== */}
           <Card className="space-y-3">
+
             <div className="flex items-center justify-between">
+
               <h4 className="text-sm font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
-                <Users size={18} className="text-indigo-500" /> Peer Lending Summary
+                <Users
+                  size={18}
+                  className="text-indigo-500"
+                />
+
+                Peer Lending Summary
               </h4>
-              <Link to="/loans" className="text-xs font-semibold text-indigo-600 dark:text-indigo-400 hover:underline">
+
+              <Link
+                to="/loans"
+                className="text-xs font-semibold text-indigo-600 dark:text-indigo-400"
+              >
                 View Loans
               </Link>
+
             </div>
 
             <div className="grid grid-cols-2 gap-3 text-center pt-1">
+
               <div className="p-3 rounded-xl bg-indigo-50/50 dark:bg-indigo-950/30 border border-indigo-100 dark:border-indigo-900/40">
-                <span className="text-[10px] uppercase font-bold text-indigo-500 block">Lent Out</span>
-                <span className="text-base font-extrabold text-slate-900 dark:text-slate-100">
-                  {formatCurrency(data?.lendingSummary.totalLent ?? 0)}
+
+                <span className="text-[10px] uppercase font-bold text-indigo-500 block">
+                  Lent Out
                 </span>
+
+                <span className="text-base font-extrabold text-slate-900 dark:text-slate-100">
+                  {formatCurrency(
+                    toNumber(
+                      data.lendingSummary.totalLent
+                    )
+                  )}
+                </span>
+
               </div>
 
               <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-100 dark:border-slate-800">
-                <span className="text-[10px] uppercase font-bold text-slate-400 block">Borrowed</span>
-                <span className="text-base font-extrabold text-slate-900 dark:text-slate-100">
-                  {formatCurrency(data?.lendingSummary.totalBorrowed ?? 0)}
+
+                <span className="text-[10px] uppercase font-bold text-slate-400 block">
+                  Borrowed
                 </span>
+
+                <span className="text-base font-extrabold text-slate-900 dark:text-slate-100">
+                  {formatCurrency(
+                    toNumber(
+                      data.lendingSummary.totalBorrowed
+                    )
+                  )}
+                </span>
+
               </div>
-            </div>
-          </Card>
 
-          {/* Payables Summary */}
-          <Card className="space-y-3">
-            <div className="flex items-center justify-between">
-              <h4 className="text-sm font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
-                <Coins size={18} className="text-amber-500" /> Upcoming Payables
-              </h4>
-              <span className="text-xs text-amber-600 font-bold bg-amber-50 dark:bg-amber-950/50 px-2 py-0.5 rounded-full">
-                {data?.payablesSummary.pendingCount ?? 0} Pending
-              </span>
             </div>
 
-            <div className="space-y-2 pt-1">
-              {(data?.payablesSummary.upcoming || []).map((p) => (
-                <div key={p.id} className="p-3 rounded-xl bg-slate-50 dark:bg-slate-900/60 border border-slate-100 dark:border-slate-800 flex items-center justify-between text-xs">
-                  <div>
-                    <span className="font-bold text-slate-900 dark:text-slate-100 block">{p.title}</span>
-                    <span className="text-slate-400 flex items-center gap-1">
-                      <Calendar size={10} /> Due: {new Date(p.dueDate).toLocaleDateString()}
-                    </span>
-                  </div>
-                  <span className="font-bold text-slate-900 dark:text-slate-100">
-                    {formatCurrency(p.amount)}
-                  </span>
-                </div>
-              ))}
-            </div>
           </Card>
+
         </div>
       </div>
+
+      {/* ============================================================
+          Upcoming Payables
+
+          PERMANENT LAYOUT FIX:
+          This section is completely outside the 3-column dashboard
+          grid. It is therefore no longer constrained by the height
+          of the right sidebar.
+      ============================================================ */}
+      <Card className="space-y-3">
+
+        <div className="flex items-center justify-between">
+
+          <h4 className="text-sm font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
+            <Coins
+              size={18}
+              className="text-amber-500"
+            />
+
+            Upcoming Payables
+          </h4>
+
+          <span className="text-xs text-amber-600 font-bold bg-amber-50 dark:bg-amber-950/50 px-2 py-0.5 rounded-full">
+            {data.payablesSummary.pendingCount} Pending
+          </span>
+
+        </div>
+
+        <div className="space-y-2 pt-1">
+
+          {data.payablesSummary.upcoming.length === 0 ? (
+
+            <p className="text-xs text-slate-400 text-center py-4">
+              No pending bills.
+            </p>
+
+          ) : (
+
+            data.payablesSummary.upcoming.map((p) => (
+
+              <div
+                key={p.id}
+                className="p-3 rounded-xl bg-slate-50 dark:bg-slate-900/60 border border-slate-100 dark:border-slate-800 flex items-center justify-between text-xs"
+              >
+
+                <div>
+
+                  <span className="font-bold text-slate-900 dark:text-slate-100 block">
+                    {p.title}
+                  </span>
+
+                  <span className="text-slate-400 flex items-center gap-1">
+                    <Calendar size={10} />
+
+                    Due:{' '}
+
+                    {new Date(
+                      p.dueDate
+                    ).toLocaleDateString(
+                      'en-US',
+                      {
+                        month: 'short',
+                        day: 'numeric',
+                        year: 'numeric',
+                      }
+                    )}
+                  </span>
+
+                </div>
+
+                <span className="font-bold text-slate-900 dark:text-slate-100">
+                  {formatCurrency(
+                    toNumber(p.amount)
+                  )}
+                </span>
+
+              </div>
+
+            ))
+
+          )}
+
+        </div>
+
+      </Card>
+
     </div>
   );
 };

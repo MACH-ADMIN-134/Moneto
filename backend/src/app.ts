@@ -31,49 +31,183 @@ import notificationsRoutes from './modules/notifications/notifications.routes.js
 
 const app = express();
 
-// Security & Request Correlation Middleware
+/*
+ * Moneto is commonly deployed behind Nginx.
+ *
+ * Trust exactly one reverse-proxy hop so Express can correctly
+ * resolve the originating client IP from X-Forwarded-For.
+ *
+ * This is important for IP-based rate limiting.
+ */
+app.set('trust proxy', 1);
+
+/*
+ * Security & Request Correlation Middleware
+ */
 app.use(requestId);
-app.use(helmet(HELMET_CONFIG));
-app.use(cors({ origin: env.CORS_ORIGIN ? env.CORS_ORIGIN.split(',') : '*', credentials: true }));
-app.use(express.json({ limit: '1mb' }));
-app.use(express.urlencoded({ extended: true, limit: '1mb' }));
-app.use(globalRateLimiter);
+
+app.use(
+  helmet(HELMET_CONFIG)
+);
+
+app.use(
+  cors({
+    origin: env.CORS_ORIGIN
+      ? env.CORS_ORIGIN.split(',')
+      : '*',
+    credentials: true,
+  })
+);
+
+app.use(
+  express.json({
+    limit: '1mb',
+  })
+);
+
+app.use(
+  express.urlencoded({
+    extended: true,
+    limit: '1mb',
+  })
+);
+
+/*
+ * Audit all requests before rate-limiting.
+ */
 app.use(auditLogger);
 
-// Mount OpenAPI Swagger UI
-app.use(`${env.API_PREFIX}/docs`, swaggerUi.serve, swaggerUi.setup(openApiSpec));
+/*
+ * Mount health/observability routes.
+ */
+app.use(
+  env.API_PREFIX,
+  observabilityRoutes
+);
 
-// Mount Observability & Health Routes (/health, /ready, /live)
-app.use(env.API_PREFIX, observabilityRoutes);
-app.use(`${env.API_PREFIX}/feature-flags`, featureFlagsRoutes);
+/*
+ * Feature flags and documentation are mounted before the
+ * application-wide API limiter.
+ */
+app.use(
+  `${env.API_PREFIX}/feature-flags`,
+  featureFlagsRoutes
+);
 
-// Mount Application Module Routes
-app.use(`${env.API_PREFIX}/auth`, authRoutes);
-app.use(`${env.API_PREFIX}/users`, usersRoutes);
-app.use(`${env.API_PREFIX}/dashboard`, dashboardRoutes);
-app.use(`${env.API_PREFIX}/accounts`, accountsRoutes);
-app.use(`${env.API_PREFIX}/categories`, categoriesRoutes);
-app.use(`${env.API_PREFIX}/transactions`, transactionsRoutes);
-app.use(`${env.API_PREFIX}/budgets`, budgetsRoutes);
-app.use(`${env.API_PREFIX}/payables`, payablesRoutes);
-app.use(`${env.API_PREFIX}/lending`, lendingRoutes);
-app.use(`${env.API_PREFIX}/investments`, investmentsRoutes);
-app.use(`${env.API_PREFIX}/goals`, goalsRoutes);
-app.use(`${env.API_PREFIX}/reports`, reportsRoutes);
-app.use(`${env.API_PREFIX}/settings`, settingsRoutes);
-app.use(`${env.API_PREFIX}/notifications`, notificationsRoutes);
+app.use(
+  `${env.API_PREFIX}/docs`,
+  swaggerUi.serve,
+  swaggerUi.setup(openApiSpec)
+);
 
-// Global 404 Fallback
+/*
+ * IMPORTANT:
+ *
+ * Authentication routes are mounted BEFORE the global limiter.
+ *
+ * This means:
+ *
+ * - Login/Register use authRateLimiter.
+ * - Refresh uses refreshRateLimiter.
+ * - Normal application traffic cannot consume the global bucket
+ *   and lock the user out of login.
+ */
+app.use(
+  `${env.API_PREFIX}/auth`,
+  authRoutes
+);
+
+/*
+ * Global API limiter applies to normal application APIs.
+ */
+app.use(
+  globalRateLimiter
+);
+
+/*
+ * Mount Application Module Routes
+ */
+app.use(
+  `${env.API_PREFIX}/users`,
+  usersRoutes
+);
+
+app.use(
+  `${env.API_PREFIX}/dashboard`,
+  dashboardRoutes
+);
+
+app.use(
+  `${env.API_PREFIX}/accounts`,
+  accountsRoutes
+);
+
+app.use(
+  `${env.API_PREFIX}/categories`,
+  categoriesRoutes
+);
+
+app.use(
+  `${env.API_PREFIX}/transactions`,
+  transactionsRoutes
+);
+
+app.use(
+  `${env.API_PREFIX}/budgets`,
+  budgetsRoutes
+);
+
+app.use(
+  `${env.API_PREFIX}/payables`,
+  payablesRoutes
+);
+
+app.use(
+  `${env.API_PREFIX}/lending`,
+  lendingRoutes
+);
+
+app.use(
+  `${env.API_PREFIX}/investments`,
+  investmentsRoutes
+);
+
+app.use(
+  `${env.API_PREFIX}/goals`,
+  goalsRoutes
+);
+
+app.use(
+  `${env.API_PREFIX}/reports`,
+  reportsRoutes
+);
+
+app.use(
+  `${env.API_PREFIX}/settings`,
+  settingsRoutes
+);
+
+app.use(
+  `${env.API_PREFIX}/notifications`,
+  notificationsRoutes
+);
+
+/*
+ * Global 404 fallback.
+ */
 app.use('*', (_req, res) => {
   res.status(404).json({
     success: false,
     statusCode: 404,
     error: 'NotFound',
-    message: 'The requested API endpoint does not exist',
+    message:
+      'The requested API endpoint does not exist',
   });
 });
 
-// Global Error Boundary
+/*
+ * Global error boundary.
+ */
 app.use(errorHandler);
 
 export default app;
