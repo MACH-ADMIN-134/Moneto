@@ -25,19 +25,20 @@ model User {
   deletedAt    DateTime? @map("deleted_at") @db.Timestamptz()
 
   // Relations
-  sessions      UserSession[]
-  accounts      Account[]
-  categories    Category[]
-  transactions  Transaction[]
-  budgets       Budget[]
-  lendRequests  LendRequest[]
-  investments   Investment[]
-  goals         Goal[]
-  payables      Payable[]
-  settings      UserSetting?
-  notifications Notification[]
-  auditLogs     AuditLog[]
-  connections   Connection[]
+  sessions                 UserSession[]
+  accounts                 Account[]
+  categories               Category[]
+  transactions             Transaction[]
+  budgets                  Budget[]
+  lendRequests             LendRequest[]   @relation("InitiatedLendRequests")
+  counterpartyLendRequests LendRequest[]   @relation("CounterpartyLendRequests")
+  investments              Investment[]
+  goals                    Goal[]
+  payables                 Payable[]
+  settings                 UserSetting?
+  notifications            Notification[]
+  auditLogs                AuditLog[]
+  connections              Connection[]
 
   @@index([email])
   @@index([status])
@@ -204,6 +205,7 @@ model PayablePayment {
 model LendRequest {
   id                  String    @id @default(uuid()) @db.Uuid
   userId              String    @map("user_id") @db.Uuid
+  counterpartyId      String?   @map("counterparty_id") @db.Uuid
   counterpartyName    String    @map("counterparty_name") @db.VarChar(128)
   counterpartyContact String?   @map("counterparty_contact") @db.VarChar(128)
   type                String    @db.VarChar(32) // lent | borrowed
@@ -211,17 +213,25 @@ model LendRequest {
   interestRate        Decimal   @default(0.00) @map("interest_rate") @db.Decimal(5, 2)
   currency            String    @default("INR") @db.VarChar(3)
   dueDate             DateTime? @map("due_date") @db.Timestamptz()
-  status              String    @default("active") @db.VarChar(32) // active | partially_settled | settled | defaulted
+  status              String    @default("pending_acceptance") @db.VarChar(32) // pending_acceptance | active | partially_settled | settled | rejected | cancelled
   notes               String?   @db.Text
+  acceptedAt          DateTime? @map("accepted_at") @db.Timestamptz()
+  acceptedById        String?   @map("accepted_by_id") @db.Uuid
+  rejectedAt          DateTime? @map("rejected_at") @db.Timestamptz()
+  rejectedById        String?   @map("rejected_by_id") @db.Uuid
+  rejectionReason     String?   @map("rejection_reason") @db.Text
+  cancelledAt         DateTime? @map("cancelled_at") @db.Timestamptz()
   createdAt           DateTime  @default(now()) @map("created_at") @db.Timestamptz()
   updatedAt           DateTime  @updatedAt @map("updated_at") @db.Timestamptz()
   deletedAt           DateTime? @map("deleted_at") @db.Timestamptz()
 
   // Relations
-  user         User              @relation(fields: [userId], references: [id], onDelete: Cascade)
-  transactions LendTransaction[]
+  user             User              @relation("InitiatedLendRequests", fields: [userId], references: [id], onDelete: Cascade)
+  counterpartyUser User?             @relation("CounterpartyLendRequests", fields: [counterpartyId], references: [id], onDelete: SetNull)
+  transactions     LendTransaction[]
 
   @@index([userId, status])
+  @@index([counterpartyId, status])
   @@map("lend_requests")
 }
 
@@ -233,6 +243,7 @@ model LendTransaction {
   type          String   @db.VarChar(32) // disbursement | repayment
   paymentDate   DateTime @default(now()) @map("payment_date") @db.Timestamptz()
   notes         String?  @db.Text
+  recordedById  String?  @map("recorded_by_id") @db.Uuid
   createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz()
 
   // Relations
