@@ -10,6 +10,8 @@
     "lint": "eslint 'src/**/*.{ts,tsx}'"
   },
   "dependencies": {
+    "@capacitor/app": "^6.0.3",
+    "@capacitor/core": "^6.2.1",
     "@tanstack/react-query": "^5.17.19",
     "clsx": "^2.1.0",
     "lucide-react": "^0.309.0",
@@ -21,6 +23,8 @@
     "zod": "^3.22.4"
   },
   "devDependencies": {
+    "@capacitor/android": "^6.2.1",
+    "@capacitor/cli": "^6.2.1",
     "@types/react": "^18.2.48",
     "@types/react-dom": "^18.2.18",
     "@typescript-eslint/eslint-plugin": "^6.19.0",

@@ -50,11 +50,29 @@ app.use(
   helmet(HELMET_CONFIG)
 );
 
+const defaultCapacitorOrigins = [
+  'https://localhost',
+  'http://localhost',
+  'capacitor://localhost',
+];
+
+const configuredOrigins = env.CORS_ORIGIN
+  ? env.CORS_ORIGIN.split(',').map((o) => o.trim())
+  : [];
+
 app.use(
   cors({
-    origin: env.CORS_ORIGIN
-      ? env.CORS_ORIGIN.split(',')
-      : '*',
+    origin: (origin, callback) => {
+      if (!origin) return callback(null, true);
+      if (
+        configuredOrigins.includes('*') ||
+        configuredOrigins.includes(origin) ||
+        defaultCapacitorOrigins.includes(origin)
+      ) {
+        return callback(null, true);
+      }
+      callback(new Error(`CORS error: Origin ${origin} not allowed`));
+    },
     credentials: true,
   })
 );
